@@ -1,0 +1,52 @@
+.vouchbase-badge-wrap {
+	margin-top: 0.5em;
+}
+
+.vouchbase-badge {
+	display: inline-flex;
+	align-items: center;
+	font-size: 0.85em;
+	line-height: 1.4;
+	color: currentColor;
+	opacity: 0.75;
+	text-decoration: none;
+}
+
+.vouchbase-badge:hover,
+.vouchbase-badge:focus {
+	opacity: 1;
+	text-decoration: underline;
+}
+
+.vouchbase-badge-mark {
+	width: 1em;
+	height: 1em;
+	margin-right: 0.5em;
+	flex: none;
+}
+
+/* S148: order-received notice (classic + block thank-you pages). Inherits the theme colour. */
+.vouchbase-order-notice {
+	margin: 1em 0;
+	color: currentColor;
+}
+
+.vouchbase-order-notice-text {
+	margin: 0 0 0.25em;
+}
+
+.vouchbase-order-notice-tail {
+	display: inline-flex;
+	align-items: center;
+	margin: 0;
+	font-size: 0.85em;
+	line-height: 1.4;
+	opacity: 0.75;
+}
+
+.vouchbase-order-notice-mark {
+	width: 1em;
+	height: 1em;
+	margin-right: 0.5em;
+	flex: none;
+}

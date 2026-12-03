@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 2,
+	"name": "vouchbase/site-badge",
+	"title": "Vouchbase site badge",
+	"category": "widgets",
+	"icon": "awards",
+	"description": "Your verified review score, linking to your Vouchbase reviews page. Shape, theme, size and more in the block settings.",
+	"keywords": [ "vouchbase", "reviews", "badge", "rating", "trust" ],
+	"textdomain": "vouchbase-reviews",
+	"attributes": {
+		"shape": { "type": "string", "default": "compact" },
+		"theme": { "type": "string", "default": "light" },
+		"count": { "type": "string", "default": "" },
+		"bg": { "type": "string", "default": "theme" },
+		"border": { "type": "string", "default": "theme" },
+		"r": { "type": "string", "default": "6" },
+		"size": { "type": "string", "default": "" },
+		"target": { "type": "string", "default": "same" }
+	},
+	"supports": {
+		"html": false,
+		"align": [ "left", "center", "right" ],
+		"customClassName": false
+	},
+	"editorScript": "file:./edit.js"
+}
