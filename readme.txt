@@ -4,7 +4,7 @@ Tags: reviews, woocommerce, product reviews, verified reviews, review requests
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.15
+Stable tag: 0.9.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ Every invitation asks the customer for a review of your store, which is shown on
 
 Reviews customers believe, each tied to a real order.
 
-A record nobody can edit. Each review has a permanent page on vouchbase.com.
+A record nobody can edit. Each review has a permanent page on [vouchbase.com](https://vouchbase.com).
 
 The reviews stay in your store: native WooCommerce reviews, kept if you leave. They are stored as standard WooCommerce reviews in your own database, readable by shoppers, search engines, and AI crawlers.
 
@@ -30,7 +30,7 @@ The reviews stay in your store: native WooCommerce reviews, kept if you leave. T
 4. Submitted product reviews are published to your store as native WooCommerce reviews, respecting your moderation settings.
 5. Each review also has a permanent record on vouchbase.com.
 
-**Pricing** — Your first 15 reviews each month are free. After that you pay per review, and never more than $15 for every 300 reviews. Current prices: vouchbase.com/pricing.
+**Pricing** — Your first 15 reviews each month are free. After that you pay per review, and never more than $15 for every 300 reviews. Current prices: [vouchbase.com/pricing](https://vouchbase.com/pricing).
 
 == External Services ==
 
@@ -66,7 +66,7 @@ The settings page links to vouchbase.com to create an account and to open your d
 
 == Installation ==
 
-1. Create a free account at vouchbase.com and connect your store; you get an API key and a webhook secret.
+1. Create a free account at [vouchbase.com](https://vouchbase.com/login?mode=sign-up) and connect your store; you get an API key and a webhook secret.
 2. Install and activate the plugin (WooCommerce must be active).
 3. Go to **WooCommerce → Vouchbase Reviews**.
 4. Enter your API key and webhook secret from the Vouchbase dashboard.
@@ -120,6 +120,13 @@ This exception does not leave the endpoints unprotected: every Vouchbase request
 5. The store's page on vouchbase.com.
 
 == Changelog ==
+
+= 0.9.16 =
+* Plainer words on the settings page: "When to send orders", sentence-case labels, and the dashboard page is now called Plugin connection.
+* The support email field has gone from the plugin: the reply-to address is set on your Vouchbase dashboard, which is where it was always taken from.
+* The settings page now opens with your connection status, saves and connects in one step, and keeps troubleshooting details on a separate Status tab.
+* New: a Vouchbase site badge widget for Elementor, and the product-page badge now also shows on product pages built with page builders such as Elementor Pro.
+* The settings page tells you when another review plugin is active that may also email your customers or replace the review section.
 
 = 0.9.15 =
 * The Plugins screen has a Settings link, and a notice after you activate the plugin points you to connect your account. Dismissing the notice keeps it dismissed for you.

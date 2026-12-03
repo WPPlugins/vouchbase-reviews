@@ -137,6 +137,10 @@ class Vouchbase_Order_Reporter {
 			$order->save();
 			wp_clear_scheduled_hook( self::CRON_HOOK, array( $order->get_id() ) );
 			Vouchbase_Review_Buttons::on_report_accepted( $order->get_id(), $status );
+			$this->settings->merge_connection(
+				array( 'last_order_at' => time() ),
+				array( 'last_order_failed_at' )
+			);
 			return;
 		}
 
@@ -147,6 +151,9 @@ class Vouchbase_Order_Reporter {
 			$order->update_meta_data( self::META_FAILED, gmdate( 'c' ) );
 			$order->save();
 			$this->log_ceiling( $order->get_id(), $attempt_number );
+			$this->settings->merge_connection(
+				array( 'last_order_failed_at' => time() )
+			);
 			return;
 		}
 

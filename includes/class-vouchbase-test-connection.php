@@ -82,9 +82,11 @@ class Vouchbase_Test_Connection {
 		$webhook_secret = isset( $config['webhook_secret'] ) ? trim( (string) $config['webhook_secret'] ) : '';
 
 		if ( '' === $api_key || '' === $webhook_secret ) {
-			return array(
-				'success' => false,
-				'error'   => 'missing_credentials',
+			return $this->finish(
+				array(
+					'success' => false,
+					'error'   => 'missing_credentials',
+				)
 			);
 		}
 
@@ -132,15 +134,19 @@ class Vouchbase_Test_Connection {
 		if ( is_wp_error( $response ) ) {
 			$error_code = $response->get_error_code();
 			if ( 'http_request_failed' === $error_code ) {
-				return array(
-					'success' => false,
-					'error'   => 'timeout',
+				return $this->finish(
+					array(
+						'success' => false,
+						'error'   => 'timeout',
+					)
 				);
 			}
 
-			return array(
-				'success' => false,
-				'error'   => 'timeout',
+			return $this->finish(
+				array(
+					'success' => false,
+					'error'   => 'timeout',
+				)
 			);
 		}
 
@@ -157,16 +163,20 @@ class Vouchbase_Test_Connection {
 				$error = 'bad_signature';
 			}
 
-			return array(
-				'success' => false,
-				'error'   => $error,
+			return $this->finish(
+				array(
+					'success' => false,
+					'error'   => $error,
+				)
 			);
 		}
 
 		if ( 200 !== $status_code || empty( $body['ok'] ) ) {
-			return array(
-				'success' => false,
-				'error'   => 'bad_signature',
+			return $this->finish(
+				array(
+					'success' => false,
+					'error'   => 'bad_signature',
+				)
 			);
 		}
 
@@ -177,24 +187,28 @@ class Vouchbase_Test_Connection {
 		$verify_state  = isset( $verification['state'] ) ? (string) $verification['state'] : '';
 
 		if ( 'failed' === $verify_state ) {
-			return array(
-				'success'          => false,
-				'error'            => 'verification_failed',
-				'failure_reason'   => isset( $verification['reason'] ) ? (string) $verification['reason'] : '',
-				'canonical_host'   => isset( $store['canonical_host'] ) ? (string) $store['canonical_host'] : '',
-				'status'           => isset( $store['status'] ) ? (string) $store['status'] : '',
+			return $this->finish(
+				array(
+					'success'        => false,
+					'error'          => 'verification_failed',
+					'failure_reason' => isset( $verification['reason'] ) ? (string) $verification['reason'] : '',
+					'canonical_host' => isset( $store['canonical_host'] ) ? (string) $store['canonical_host'] : '',
+					'status'         => isset( $store['status'] ) ? (string) $store['status'] : '',
+				)
 			);
 		}
 
 		if ( 'cooldown' === $verify_state ) {
-			return array(
-				'success'              => false,
-				'error'                => 'verification_cooldown',
-				'retry_after_seconds'  => isset( $verification['retry_after_seconds'] )
-					? (int) $verification['retry_after_seconds']
-					: 0,
-				'canonical_host'       => isset( $store['canonical_host'] ) ? (string) $store['canonical_host'] : '',
-				'status'               => isset( $store['status'] ) ? (string) $store['status'] : '',
+			return $this->finish(
+				array(
+					'success'             => false,
+					'error'               => 'verification_cooldown',
+					'retry_after_seconds' => isset( $verification['retry_after_seconds'] )
+						? (int) $verification['retry_after_seconds']
+						: 0,
+					'canonical_host'      => isset( $store['canonical_host'] ) ? (string) $store['canonical_host'] : '',
+					'status'              => isset( $store['status'] ) ? (string) $store['status'] : '',
+				)
 			);
 		}
 
@@ -225,6 +239,33 @@ class Vouchbase_Test_Connection {
 				$result['clock_skew_warning'] = true;
 			}
 		}
+
+		return $this->finish( $result );
+	}
+
+	/**
+	 * Remember this result, then return it. state is ok or the error code.
+	 * Host and status are kept only when the ping answer included them.
+	 *
+	 * @param array<string, mixed> $result Test result.
+	 * @return array<string, mixed>
+	 */
+	private function finish( array $result ) {
+		$fields = array(
+			'state' => ! empty( $result['success'] )
+				? 'ok'
+				: ( isset( $result['error'] ) ? (string) $result['error'] : 'bad_signature' ),
+			'at'    => time(),
+		);
+
+		if ( isset( $result['canonical_host'] ) && '' !== (string) $result['canonical_host'] ) {
+			$fields['store_host'] = (string) $result['canonical_host'];
+		}
+		if ( isset( $result['status'] ) && '' !== (string) $result['status'] ) {
+			$fields['store_status'] = (string) $result['status'];
+		}
+
+		$this->settings->merge_connection( $fields );
 
 		return $result;
 	}

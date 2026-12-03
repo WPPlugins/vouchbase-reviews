@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Vouchbase Reviews for WooCommerce
  * Description:       Connect your WooCommerce store to Vouchbase for verified post-purchase reviews.
- * Version:           0.9.15
+ * Version:           0.9.16
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins: woocommerce
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'VOUCHBASE_REVIEWS_VERSION', '0.9.15' );
+define( 'VOUCHBASE_REVIEWS_VERSION', '0.9.16' );
 define( 'VOUCHBASE_REVIEWS_FILE', __FILE__ );
 define( 'VOUCHBASE_REVIEWS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'VOUCHBASE_REVIEWS_URL', plugin_dir_url( __FILE__ ) );
@@ -213,3 +213,20 @@ function vouchbase_reviews_register_widgets() {
 	}
 }
 add_action( 'widgets_init', 'vouchbase_reviews_register_widgets' );
+
+/**
+ * 0.9.16 (S641, D-BA-2): Elementor widget. The file loads only when Elementor
+ * asks for widgets, so a site without Elementor never includes it.
+ *
+ * @param \Elementor\Widgets_Manager $widgets_manager Widget registrar.
+ */
+function vouchbase_reviews_register_elementor_widgets( $widgets_manager ) {
+	if ( ! class_exists( '\Elementor\Widget_Base' ) ) {
+		return;
+	}
+
+	require_once VOUCHBASE_REVIEWS_PATH . 'includes/class-vouchbase-site-badge-elementor.php';
+
+	$widgets_manager->register( new Vouchbase_Site_Badge_Elementor_Widget() );
+}
+add_action( 'elementor/widgets/register', 'vouchbase_reviews_register_elementor_widgets' );

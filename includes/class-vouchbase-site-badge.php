@@ -59,6 +59,20 @@ class Vouchbase_Site_Badge {
 
 	const DEFAULT_POSITION = 'summary_after_cart';
 
+	/**
+	 * Product ids whose badge was already echoed this request (S641, D-BA-1).
+	 *
+	 * @var array<int, bool>
+	 */
+	private static $echoed_products = array();
+
+	/**
+	 * A product badge was echoed this request without a product id.
+	 *
+	 * @var bool
+	 */
+	private static $echoed_product_without_id = false;
+
 	const COMPACT_HEIGHT         = 36;
 	const INLINE_HEIGHT          = 32;
 	const INLINE_COUNT_HEIGHT    = 44;
@@ -94,8 +108,17 @@ class Vouchbase_Site_Badge {
 		// (autoloaded) per page.
 		// Witnessed WC 11.0.1 wc-template-hooks.php: price @10, excerpt @20,
 		// add-to-cart @30, meta @40; after_single_product_summary tabs @10.
+		// 0.9.16 (S642, D-RF-1): on a block theme WooCommerce runs every
+		// woocommerce_single_product_summary callback before the excerpt and
+		// add-to-cart blocks. @35 would echo first and the form hook would
+		// then be skipped, so @35 steps aside when the product will render
+		// an add-to-cart form and the form hook places the badge under it.
 		add_action( 'woocommerce_single_product_summary', array( $this, 'render_product_after_price' ), 15 );
 		add_action( 'woocommerce_single_product_summary', array( $this, 'render_product_after_cart' ), 35 );
+		// 0.9.16 (S641, D-BA-1): the same "after add to cart" position, on the
+		// form hook page builders fire when they replace the summary. On a
+		// block theme this is also where the badge sits when @35 steps aside.
+		add_action( 'woocommerce_after_add_to_cart_form', array( $this, 'render_product_after_cart_form' ), 10 );
 		add_action( 'woocommerce_after_single_product_summary', array( $this, 'render_product_after_summary' ), 5 );
 		// Witnessed: notices @10, result count @20, ordering @30.
 		add_action( 'woocommerce_before_shop_loop', array( $this, 'render_shop' ), 15 );
@@ -540,7 +563,7 @@ class Vouchbase_Site_Badge {
 	 * Build + filter + sanitise for one context. '' when nothing renders.
 	 *
 	 * @param array  $options Parsed options.
-	 * @param string $context block|shortcode|widget|product|shop|cart|checkout.
+	 * @param string $context block|shortcode|widget|elementor|product|shop|cart|checkout.
 	 * @return string
 	 */
 	public static function render( array $options, $context ) {
@@ -562,7 +585,7 @@ class Vouchbase_Site_Badge {
 		 *
 		 * @param string $html    The <a><img> snippet.
 		 * @param array  $options Parsed options.
-		 * @param string $context Where it renders.
+		 * @param string $context Where it renders: block, shortcode, widget, elementor, product, shop, cart or checkout.
 		 */
 		$html = (string) apply_filters( 'vouchbase_site_badge_html', $html, $options, $context );
 		if ( '' === $html ) {
@@ -723,8 +746,43 @@ class Vouchbase_Site_Badge {
 			return;
 		}
 
+		$product_id = self::current_product_id();
+		if ( $product_id > 0 ) {
+			if ( isset( self::$echoed_products[ $product_id ] ) ) {
+				return;
+			}
+		} elseif ( self::$echoed_product_without_id ) {
+			return;
+		}
+
+		$html = self::placement_html( 'product' );
+		if ( '' === $html ) {
+			return;
+		}
+
+		if ( $product_id > 0 ) {
+			self::$echoed_products[ $product_id ] = true;
+		} else {
+			self::$echoed_product_without_id = true;
+		}
+
 		// Already allowlisted by render(); the wrapper is ours.
-		echo self::placement_html( 'product' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+
+	/**
+	 * The product in scope, or 0.
+	 *
+	 * @return int
+	 */
+	private static function current_product_id() {
+		global $product;
+
+		if ( is_object( $product ) && is_callable( array( $product, 'get_id' ) ) ) {
+			return (int) $product->get_id();
+		}
+
+		return 0;
 	}
 
 	/** Product: after the price (woocommerce_single_product_summary @15). */
@@ -732,8 +790,64 @@ class Vouchbase_Site_Badge {
 		self::echo_product( 'summary_after_price' );
 	}
 
-	/** Product: after add to cart (woocommerce_single_product_summary @35). */
+	/**
+	 * Product: after add to cart (woocommerce_single_product_summary @35).
+	 *
+	 * On a block theme this runs before the Add to Cart Form block, so when
+	 * that form will render, leave the badge to woocommerce_after_add_to_cart_form.
+	 */
 	public function render_product_after_cart() {
+		if ( $this->block_theme_form_will_render() ) {
+			return;
+		}
+
+		self::echo_product( 'summary_after_cart' );
+	}
+
+	/**
+	 * True on a block theme when the product in scope will render an
+	 * add-to-cart form. Any product that is not simple counts. A simple
+	 * product counts only when it is purchasable and in stock.
+	 *
+	 * @return bool
+	 */
+	private function block_theme_form_will_render() {
+		if ( ! function_exists( 'wp_is_block_theme' ) || ! wp_is_block_theme() ) {
+			return false;
+		}
+
+		global $product;
+
+		if ( ! is_object( $product ) || ! is_callable( array( $product, 'is_type' ) ) ) {
+			return false;
+		}
+
+		if ( ! $product->is_type( 'simple' ) ) {
+			return true;
+		}
+
+		if ( ! is_callable( array( $product, 'is_purchasable' ) ) || ! is_callable( array( $product, 'is_in_stock' ) ) ) {
+			return false;
+		}
+
+		return $product->is_purchasable() && $product->is_in_stock();
+	}
+
+	/**
+	 * Product: after the add-to-cart form. Only the main product on its own
+	 * page, so quick views and grids that reuse the form hook stay quiet.
+	 */
+	public function render_product_after_cart_form() {
+		if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+			return;
+		}
+
+		$queried    = (int) get_queried_object_id();
+		$product_id = self::current_product_id();
+		if ( $queried <= 0 || $product_id !== $queried ) {
+			return;
+		}
+
 		self::echo_product( 'summary_after_cart' );
 	}
 

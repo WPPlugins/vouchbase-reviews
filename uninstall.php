@@ -13,6 +13,8 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 delete_option( 'vouchbase_settings' );
+// 0.9.16 (S638): the stored connection record. Not merchant data.
+delete_option( 'vouchbase_connection' );
 // 0.9.5 (S148): order-received notice snapshot — store configuration, not merchant data.
 delete_option( 'vouchbase_order_notice' );
 // 0.9.8 (S237): site badge snapshot - store configuration, not merchant data.
@@ -42,6 +44,8 @@ wp_unschedule_hook( 'vouchbase_review_buttons_sync' );
 delete_transient( 'vouchbase_review_buttons_retry' );
 // 0.9.15 (S631): the welcome notice dismissal, for every user.
 delete_metadata( 'user', 0, 'vouchbase_welcome_dismissed', '', true );
+// 0.9.16 (S641): other-review-tool notice dismissals, for every user.
+delete_metadata( 'user', 0, 'vouchbase_dismissed_tools', '', true );
 global $wpdb;
 // 0.9.11 (S542): the review-button table.
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- uninstall drops this plugin's own table; the name is the prefix plus a fixed literal.
